@@ -15,6 +15,10 @@
 --               not answer. A click opens docker.ranma's screen when that
 --               plugin is installed.
 --
+-- On a ranma with module fields, net and docker name their values, and a
+-- user's format replaces the text: ranma.module("net", { format =
+-- "{down} │ {up}" }) (README, "Changing their text").
+--
 -- None of them is placed for you, and none costs anything until it is:
 --   ranma.bar { right = { "nowplaying", "net", "disk", "docker", "datetime" } }
 -- Each works only while the bar shows it (module_shown / module_hidden):
@@ -274,14 +278,25 @@ life.net = {
   end,
 }
 
+-- A ranma with module fields lets a user reformat these modules
+-- (ranma.module("net", { format = "{down} │ {up}" })); an older one gets the
+-- same text, written here.
+local fields = ranma.has and ranma.has("module.fields")
+
+-- A cell between each arrow and its number: the arrows are narrow glyphs
+-- that run into the digits in most fonts.
+local NET_FORMAT = "↓ {down}  ↑ {up}"
+
 ranma.module("net", {
+  fields = fields and { "down", "up", "iface" } or nil,
+  format = fields and NET_FORMAT or nil,
   render = function()
     if net.state == "down" then return { text = "net down", style = "urgent" } end
     if net.state ~= "up" then return nil end
-    -- A cell between each arrow and its number: the arrows are narrow
-    -- glyphs that run into the digits in most fonts.
-    if not net.ready then return { text = "↓ — ↑ —", style = "dim" } end
-    return "↓ " .. rate(net.down) .. "  ↑ " .. rate(net.up)
+    local v = net.ready and { down = rate(net.down), up = rate(net.up), iface = net.iface }
+      or { down = "—", up = "—", iface = net.iface, style = "dim" }
+    if fields then return v end
+    return { text = "↓ " .. v.down .. "  ↑ " .. v.up, style = v.style }
   end,
   on_click = function()
     ranma.toast("net: " .. (net.iface or "no interface") .. (net.state == "down" and " is down" or ""))
@@ -349,9 +364,13 @@ end, function(r)
 end)
 
 ranma.module("docker", {
+  fields = fields and { "running" } or nil,
+  format = fields and "◆ {running}" or nil,
   render = function()
     if not containers then return nil end
-    return { text = "◆ " .. containers, style = containers > 0 and "normal" or "dim" }
+    local style = containers > 0 and "normal" or "dim"
+    if fields then return { running = containers, style = style } end
+    return { text = "◆ " .. containers, style = style }
   end,
   on_click = function()
     -- docker.ranma declares this option: it is installed.

@@ -74,6 +74,28 @@ ranma's plugin API: https://github.com/masshirodev/ranma/blob/main/doc/CONFIG.md
 | `disk` | `/ 63%` per mount; urgent from `bar_extras.disk_warn` | What is free |
 | `docker` | `◆ 6` containers running; nothing when docker does not answer | docker.ranma's screen, when installed |
 
+## Changing their text
+
+On a ranma with `ranma.has("module.fields")`, `net` and `docker` show named
+values through a format you can replace in your `init.lua`, before or after
+the plugin loads:
+
+```lua
+ranma.module("net", { format = "{down} │ {up}" })         -- 1.2M │ 40K
+ranma.module("net", { format = "{iface} ↓{down} ↑{up}" })  -- wlan0 ↓1.2M ↑40K
+ranma.module("docker", { format = "docker {running}" })
+```
+
+| Module | Fields | Default format |
+| --- | --- | --- |
+| `net` | `down`, `up` (bytes a second, `1.2M`; `—` until the second reading), `iface` (the interface) | `↓ {down}  ↑ {up}` |
+| `docker` | `running` (containers) | `◆ {running}` |
+
+`net down` is shown as it is, whatever the format. A name that is not in
+the table is an error when ranma loads, listing those that are. `disk`
+and `nowplaying` keep their text for now. On an older ranma the text is
+the default one and cannot be changed.
+
 ## Options
 
 In ranma's settings panel under `bar_extras`, or with hako's `opts`, or `ranma.set { bar_extras = { ... } }`.
